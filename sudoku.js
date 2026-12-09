@@ -45,24 +45,27 @@ function candidate(){const rows=shuffle([0,1,2]), bands=shuffle([0,1,2]);const o
 function generate(){notes=Array.from({length:81},()=>[]);mode(false);const target=levels.indexOf(difficulty.value);let best=null;for(let t=0;t<30;t++){candidate();const rank=rating(puzzle),delta=Math.abs(rank-target);if(!best||delta<best.delta)best={p:puzzle.slice(),s:solution.slice(),rank,delta};if(!delta)break}puzzle=best.p;solution=best.s;entries=puzzle.slice();selected=-1;inspectedNumber=0;started=Date.now();gameLevel=levels[best.rank];difficulty.value=gameLevel;levelName.textContent=names[gameLevel];hints=0;finished=false;return best.delta===0}
 
 function time(){const s=Math.floor((Date.now()-started)/1000);$('sudokuTime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function highlightedLines(number){
- const rows=new Set(), columns=new Set();
+function boxIndex(row,column){return Math.floor(row/3)*3+Math.floor(column/3)}
+function highlightedUnits(number){
+ const rows=new Set(), columns=new Set(), boxes=new Set();
  if(number) entries.forEach((value,index)=>{
   if(value!==number)return;
-  rows.add(Math.floor(index/9));
-  columns.add(index%9);
+  const row=Math.floor(index/9),column=index%9;
+  rows.add(row);
+  columns.add(column);
+  boxes.add(boxIndex(row,column));
  });
  if(selected>=0&&!inspectedNumber){
   rows.add(Math.floor(selected/9));
   columns.add(selected%9);
  }
- return {rows,columns};
+ return {rows,columns,boxes};
 }
 function paint(){
  const number=inspectedNumber||entries[selected];
- const {rows,columns}=highlightedLines(number);
+ const {rows,columns,boxes}=highlightedUnits(number);
  board.replaceChildren();const completed=Array.from({length:9},(_,n)=>entries.filter(v=>v===n+1).length===9);document.querySelectorAll('[data-sdk-number]').forEach(b=>{const done=completed[Number(b.dataset.sdkNumber)-1];b.classList.toggle('sdk-complete',done);b.setAttribute('aria-label','Số '+b.dataset.sdkNumber+(done?' đã điền đủ 9 ô':''))});for(let i=0;i<81;i++){const cell=document.createElement('button');cell.type='button';const row=Math.floor(i/9),column=i%9;
- cell.className='sdk-cell'+(puzzle[i]?' fixed':'')+(i===selected?' chosen':number&&entries[i]===number?' sdk-same':rows.has(row)||columns.has(column)?' sdk-related':'');cell.textContent=entries[i]||'';if(!entries[i]&&notes[i].length){const grid=document.createElement('span');grid.className='sdk-notes';for(let n=1;n<=9;n++){const slot=document.createElement('span');slot.textContent=notes[i].includes(n)?n:'';grid.append(slot)}cell.append(grid)}cell.setAttribute('aria-label','Hàng '+(Math.floor(i/9)+1)+', cột '+(i%9+1)+', '+(entries[i]||'trống'));cell.style.borderRightWidth=i%3===2&&i%9!==8?'3px':'1px';cell.style.borderBottomWidth=Math.floor(i/9)%3===2&&i<72?'3px':'1px';if(!puzzle[i]&&entries[i]&&!valid(entries.slice().map((v,j)=>j===i?0:v),i,entries[i]))cell.classList.add('wrong');cell.onclick=()=>{selected=i;inspectedNumber=0;paint()};board.append(cell)}}
+ cell.className='sdk-cell'+(puzzle[i]?' fixed':'')+(i===selected?' chosen':number&&entries[i]===number?' sdk-same':rows.has(row)||columns.has(column)||boxes.has(boxIndex(row,column))?' sdk-related':'');cell.textContent=entries[i]||'';if(!entries[i]&&notes[i].length){const grid=document.createElement('span');grid.className='sdk-notes';for(let n=1;n<=9;n++){const slot=document.createElement('span');slot.textContent=notes[i].includes(n)?n:'';grid.append(slot)}cell.append(grid)}cell.setAttribute('aria-label','Hàng '+(Math.floor(i/9)+1)+', cột '+(i%9+1)+', '+(entries[i]||'trống'));cell.style.borderRightWidth=i%3===2&&i%9!==8?'3px':'1px';cell.style.borderBottomWidth=Math.floor(i/9)%3===2&&i<72?'3px':'1px';if(!puzzle[i]&&entries[i]&&!valid(entries.slice().map((v,j)=>j===i?0:v),i,entries[i]))cell.classList.add('wrong');cell.onclick=()=>{selected=i;inspectedNumber=0;paint()};board.append(cell)}}
 function set(n){
  if(finished||selected<0||puzzle[selected]){
   if(n){inspectedNumber=n;selected=-1;paint()}
